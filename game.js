@@ -267,8 +267,8 @@ for (const z of [-5.5, -8.4]) { box(.06, 1.3, 2.2, mFab, 2.4, .65, z); box(2.2, 
 // player desk edge (foreground)
 T.deskD = ctex(64, 32, (g, w, h) => { g.fillStyle = '#5e4a36'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.fillStyle = rnd() < .5 ? '#523f2d' : '#6a5540'; g.fillRect(0, Math.floor(rnd() * h), w, 1); } }, 1);
 const mDeskD = M({ map: T.deskD, rep: [5, 1] });
-const myDesk = box(2.8, .05, .5, mDeskD, 0, .735, .33); // one dark L-shaped desk: front run for the paper...
-const deskRet = box(1.17, .05, .62, M({ map: T.deskD, rep: [2, 1] }), -.875, .735, -.22); // ...and the return the PC sits on (side set per layout)
+const myDesk = box(2.8, .05, .43, mDeskD, 0, .735, .365); // one dark L-shaped desk: front run for the paper...
+const deskRet = box(1.17, .05, .69, M({ map: T.deskD, rep: [2, 1] }), -.875, .735, -.185); // ...and the return the PC sits on (side set per layout)
 T.pc = ctex(64, 48, () => { });
 const PCG = T.pc.userData.g;
 function drawPC(n) {
