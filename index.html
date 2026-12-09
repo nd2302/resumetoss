@@ -471,16 +471,14 @@ body.splash #brief{display:none}
 }
 
 /* round 6: no menu arrows, resume is plain paper */
-.mi.sel::before{display:none}
-.mi.sel{animation:selp 1.2s ease-in-out infinite}
-@keyframes selp{50%{transform:scale(1.13)}}
-.stepper em{font-style:normal;-webkit-text-fill-color:#8fd0ff;color:#8fd0ff}
+
 #card{box-shadow:0 18px 40px #000b,0 2px 0 #0004;transform:rotate(-.4deg);max-height:min(62dvh,620px)}
 #card.swipe{transform:none}
 #cardbar #fit{flex:1;text-align:right}
 #minBtn{width:40px;height:34px;flex:none;background:#ffd45c}
 #minBtn svg{width:20px;height:20px}
 
+#pcscreen{z-index:6}
 body.devlog #app{grid-template-columns:1fr}body.devlog #brief,body.devlog .veil,body.devlog #hud,body.devlog #mini,body.devlog #pcscreen,body.devlog #briefBtn,body.devlog #windtag,body.devlog #menuBtn,body.devlog #toasts{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -511,8 +509,8 @@ body.devlog #app{grid-template-columns:1fr}body.devlog #brief,body.devlog .veil,
       <div id="cardbar"><span id="cnt"></span><span id="fit"></span><span id="clock" hidden></span><span id="cvfile" hidden></span><button id="minBtn" class="tbtn" type="button" aria-label="Minimise resume" title="Minimise"><svg viewBox="0 0 10 10"><path d="M2 7h6v2H2Z"/></svg></button></div>
       <article id="card" class="cv" aria-live="polite"></article>
       <div id="decide">
-        <button id="no" type="button">REJECT</button>
-        <button id="yes" type="button">SHORTLIST</button>
+        <button id="no" type="button">&#9664; REJECT</button>
+        <button id="yes" type="button">SHORTLIST &#9654;</button>
       </div>
     </div>
   </section>
@@ -528,7 +526,7 @@ body.devlog #app{grid-template-columns:1fr}body.devlog #brief,body.devlog .veil,
       <nav class="pmenu" aria-label="Main menu">
         <button class="mi" id="playSample" type="button">START</button>
         <button class="mi" id="uplBtn" type="button">LOAD RESUMES</button>
-        <button class="mi stepper" data-dstep type="button" aria-label="Difficulty, press to change">MODE <em class="dname"></em></button>
+        <div class="mi stepper" data-dstep tabindex="0" role="group" aria-label="Difficulty"><button class="arr" type="button" data-d="-1" aria-label="Easier">&#9664;</button><span class="dname"></span><button class="arr" type="button" data-d="1" aria-label="Harder">&#9654;</button></div>
       </nav>
       <input type="file" id="upl" multiple accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp">
       <p class="dline" id="dLine"></p>
@@ -563,7 +561,7 @@ body.devlog #app{grid-template-columns:1fr}body.devlog #brief,body.devlog .veil,
         <button class="mi" id="mResume" type="button">RESUME</button>
         <button class="mi" id="mRestart" type="button">RESTART</button>
         <button class="mi" id="mQuit" type="button">QUIT TO TITLE</button>
-        <button class="mi stepper" data-dstep type="button" aria-label="Difficulty, press to change">MODE <em class="dname"></em></button>
+        <div class="mi stepper" data-dstep tabindex="0" role="group" aria-label="Difficulty"><button class="arr" type="button" data-d="-1" aria-label="Easier">&#9664;</button><span class="dname"></span><button class="arr" type="button" data-d="1" aria-label="Harder">&#9654;</button></div>
         <button class="mi tog" id="sndBtn" type="button" aria-pressed="true">SOUND <em>ON</em></button>
         <button class="mi tog" id="dndBtn" type="button" aria-pressed="false">DO NOT DISTURB <em>OFF</em></button>
       </nav>

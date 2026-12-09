@@ -277,7 +277,7 @@ function drawPC(n) {
   T.pc.needsUpdate = true;
 }
 const deskPC = new THREE.Group(); scene.add(deskPC); deskPC.position.set(-.42, .76, -.12); deskPC.rotation.y = .45; deskPC.scale.setScalar(.85);
-box(.75, .05, .6, M({ map: T.desk, rep: [1, 1] }), -.42, .735, -.12);
+const deskRet = box(.75, .05, .6, M({ map: T.desk, rep: [1, 1] }), -.42, .735, -.12);
 box(.4, .34, .38, mBeige, 0, .23, 0, deskPC); box(.28, .24, .16, mBeige, 0, .22, -.26, deskPC); box(.22, .05, .22, mBeige, 0, .025, 0, deskPC);
 box(.34, .27, .01, mDark, 0, .24, .19, deskPC);
 const pcScreen = plane(.3, .225, M({ map: T.pc, em: 0x161616 }), 0, .24, .197, 0, deskPC);
@@ -343,8 +343,12 @@ function windFx(dt) {
 /* ---------------- layout per difficulty ---------------- */
 let diff = store.get('diff', 0), wind = 0;
 const tgt = { bin: new V3(), file: new V3() };
+function placeDeskPC() { // keep the PC screen in view so chat pings land on it (phones get it nearer the middle)
+  const narrow = cam.aspect < .8, x = narrow ? .17 : -.36, z = narrow ? .08 : -.3; // phones: bottom-right, clear of the bin and drawer
+  deskPC.position.set(x, .76, z); deskPC.rotation.y = narrow ? -.55 : .4; deskPC.scale.setScalar(narrow ? .62 : .85); deskRet.position.set(x, .735, z);
+}
 function layout() {
-  const D = DIFF[diff].D;
+  placeDeskPC(); const D = DIFF[diff].D;
   bin.position.set(-.4, 0, -D); cab.position.set(.62, 0, -D - .42);
   tgt.bin.set(-.4, BIN.rim, -D); tgt.file.set(.62, CAB.top, -D - .42 + hd + CAB.pull / 2);
 }
@@ -647,7 +651,7 @@ function setDiff(n) {
   if (!DIFF[diff].timer && reviewLeft) { reviewLeft = 0; $('#clock').hidden = true; $('#miniClock').textContent = ''; }
   hud();
 }
-document.querySelectorAll('[data-dstep]').forEach(b => b.onclick = () => { setDiff(diff + 1); sfx.click(); });
+document.querySelectorAll('[data-dstep] .arr').forEach(b => b.onclick = e => { e.stopPropagation(); setDiff(diff + +b.dataset.d); sfx.click(); });
 /* period menus: one highlighted item, arrows/hover move it, Enter picks it */
 function activeMenu() { const v = ['#menu', '#title'].map(q => $(q)).find(e => !e.hidden); return v ? v.querySelector('.pmenu') : null; }
 function menuSel(m, i, quiet) { const it = [...m.querySelectorAll('.mi')]; i = (i + it.length) % it.length; it.forEach((x, k) => x.classList.toggle('sel', k === i)); m.dataset.i = i; if (!quiet) sfx.click(); }
@@ -929,7 +933,9 @@ function solveH(src, dst) {
 function pcCorners() {
   pcScreen.updateMatrixWorld(); const W = stage.clientWidth, H = stage.clientHeight;
   const pts = [[-.15, .1125], [.15, .1125], [-.15, -.1125], [.15, -.1125]].map(([x, y]) => toScreen(pcScreen.localToWorld(new V3(x, y, .001))));
-  const ok = pts.every(p => p.x > -4 && p.x < W + 4 && p.y > -4 && p.y < H + 4) && Math.abs(pts[1].x - pts[0].x) > 90;
+  // the screen may be partly cut by the stage edge on narrow layouts; it only needs to be mostly visible and big enough to read
+  const vis = pts.filter(p => p.x > -4 && p.x < W + 4 && p.y > -4 && p.y < H + 4).length, cx = (pts[0].x + pts[3].x) / 2;
+  const ok = vis >= 2 && cx > 40 && cx < W - 40 && Math.abs(pts[1].x - pts[0].x) > 80;
   return ok ? pts : null;
 }
 function placePC() {

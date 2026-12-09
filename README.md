@@ -36,7 +36,7 @@ ES modules need a real web server; opening the file straight from disk will not 
 
 ## Devlog videos
 
-- `tools/devlog-roundup.js` renders one 15-second video of every prop on a turntable. It opens with half a spin in a Blender-style solid viewport (grey shading, wireframe, grid and axes), then does one full spin in the textured PS1 render.
-- `tools/devlog-export.js` renders a separate clip for each asset.
+- `tools/devlog-reel.js` renders one 15-second reel that shows every prop one by one for about a second each. Each prop starts in a Blender-style solid viewport (grey shading, wireframe, grid and axes) and cuts mid-spin to the textured PS1 render.
+- `tools/devlog-export.js` renders a longer separate clip for each asset.
 
 Both scripts drive the game's `#devlog` hooks (`window.__rt.show`) with Playwright, and both need ffmpeg and Pillow.
