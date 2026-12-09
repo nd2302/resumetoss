@@ -135,7 +135,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 renderer.setClearColor(0x5a5852);
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(58, 1, .05, 40);
-const camBase = new V3(0, 1.28, 1.0);
+const camBase = new V3(0, 1.26, .82);
 cam.position.copy(camBase);
 let rt = null, lowW = 320, lowH = 240;
 const G = { uRes: { value: new THREE.Vector2(320, 240) }, uFog: { value: new THREE.Vector2(5, 16) }, uFogC: { value: new THREE.Color(0x5a5852) }, uCam: { value: cam.position } };
@@ -265,7 +265,7 @@ const cooler = new THREE.Group(); scene.add(cooler); cooler.position.set(3.5, 0,
 box(.32, .9, .32, M({ col: 0xe8e4da }), 0, .45, 0, cooler); cyl(.13, .13, .4, 7, M({ col: 0x6fa8d8, em: 0x0b1a2a }), 0, 1.1, 0, cooler); tag(cooler, 'cooler');
 for (const z of [-5.5, -8.4]) { box(.06, 1.3, 2.2, mFab, 2.4, .65, z); box(2.2, 1.3, .06, mFab, 3.3, .65, z - 1.1); }
 // player desk edge (foreground)
-const myDesk = box(1.3, .05, .7, M({ map: T.desk, rep: [2, 1] }), 0, .735, .45);
+const myDesk = box(1.3, .05, .5, M({ map: T.desk, rep: [2, 1] }), 0, .735, .33);
 T.pc = ctex(64, 48, () => { });
 const PCG = T.pc.userData.g;
 function drawPC(n) {
@@ -647,7 +647,7 @@ function setDiff(n) {
   if (!DIFF[diff].timer && reviewLeft) { reviewLeft = 0; $('#clock').hidden = true; $('#miniClock').textContent = ''; }
   hud();
 }
-document.querySelectorAll('[data-dstep] .arr').forEach(b => b.onclick = e => { e.stopPropagation(); setDiff(diff + +b.dataset.d); sfx.click(); });
+document.querySelectorAll('[data-dstep]').forEach(b => b.onclick = () => { setDiff(diff + 1); sfx.click(); });
 /* period menus: one highlighted item, arrows/hover move it, Enter picks it */
 function activeMenu() { const v = ['#menu', '#title'].map(q => $(q)).find(e => !e.hidden); return v ? v.querySelector('.pmenu') : null; }
 function menuSel(m, i, quiet) { const it = [...m.querySelectorAll('.mi')]; i = (i + it.length) % it.length; it.forEach((x, k) => x.classList.toggle('sel', k === i)); m.dataset.i = i; if (!quiet) sfx.click(); }
@@ -696,14 +696,24 @@ function next() {
   $('#windtag').style.display = 'block';
 }
 let swipedOnce = false, reviewLeft = 0;
+const drop = { p0: new V3(), q0: new THREE.Quaternion(), p1: new V3(0, .77, .3), q1: new THREE.Quaternion() };
 function tickClock() { if (!reviewLeft) return; const s = Math.ceil(reviewLeft), t = '0:' + String(s).padStart(2, '0'); for (const q of ['#clock', '#miniClock']) { $(q).textContent = t; $(q).classList.toggle('warn', s <= 5); } }
 function decide(yes, viaSwipe) {
   if (state !== 'review') return;
   reviewLeft = 0; $('#clock').hidden = true; $('#miniClock').textContent = '';
   if (viaSwipe && !swipedOnce) { swipedOnce = true; setTimeout(() => say(yes ? 'Swiped right. Wrong app, same energy.' : 'Swiped left. Brutal. Efficient.'), 900); }
   decision = yes ? 'file' : 'bin'; state = 'fold'; phaseT = 0; $('#mini').hidden = true;
-  $('#card').classList.add('fly'); setTimeout(() => { $('#review').hidden = true; }, 330);
-  paper = new Paper(resumeTex(cur), gold); paper.g.position.set(0, .77, .3); paper.fold(0);
+  const sr = stage.getBoundingClientRect(); let cr = $('#card').getBoundingClientRect();
+  if (cr.width < 10) { const w = Math.min(sr.width * .5, 300); cr = { left: sr.left + sr.width / 2 - w / 2, top: sr.top + sr.height * .62, width: w, height: w * 1.414 }; }
+  $('#review').hidden = true;
+  paper = new Paper(resumeTex(cur), gold); paper.fold(0);
+  // start where the card was: a sheet held up facing the camera, then it drops to the desk while it folds or crumples
+  cam.updateMatrixWorld(); const cx = cr.left + cr.width / 2 - sr.left, cy = cr.top + Math.min(cr.height, cr.width * 1.414) / 2 - sr.top;
+  ndc.set(cx / sr.width * 2 - 1, -(cy / sr.height) * 2 + 1); ray.setFromCamera(ndc, cam);
+  const d = clamp(2 * SC * sr.height / (2 * Math.tan(cam.fov * PI / 360) * Math.max(cr.width, 60)), .18, 1.2);
+  const X = new V3(), Y = new V3(), Z = new V3(); cam.matrixWorld.extractBasis(X, Y, Z);
+  drop.p0.copy(ray.ray.origin).addScaledVector(ray.ray.direction, d); drop.q0.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Z, Y.clone().negate()));
+  paper.g.position.copy(drop.p0); paper.g.quaternion.copy(drop.q0); phaseT = -1;
   yes ? sfx.fold() : sfx.crumple();
   if (yes && /DROP TABLE/.test(cur.name)) setTimeout(() => toast(['IT Desk', 'Helpdesk', 'Why is the Candidates table suddenly empty?']), 2500);
   if (yes && /Chad/.test(cur.name)) setTimeout(() => toast(['Dana', 'CEO', 'Bold. I like it. Make him a VP.']), 2500);
@@ -730,7 +740,7 @@ function banner(title, sub, kind) { const b = $('#banner'); b.className = kind |
 function enterAim() {
   state = 'aim'; aimYaw = 0; power = 0; aiming = false;
   const where = decision === 'file' ? 'the open drawer' : 'the bin';
-  hint(throws < 6 ? 'HOLD, DRAG TO AIM, RELEASE TO THROW' : '');
+  hint(throws < 6 ? 'DRAG UP TO THROW' : '');
   $('#tmark').hidden = false; $('#tmark').className = decision; $('#tmark span').textContent = decision === 'file' ? 'SHORTLIST' : 'REJECT';
   if (throws < 3) { $('#coach').hidden = false; }
 }
@@ -746,11 +756,9 @@ function yawFromSwipe(dx, dy) {
   if (!g) return clamp(Math.atan2(dx, -dy) * .6, -.7, .7);
   return clamp(Math.atan2(g.x - s.x, -(g.z - s.z)), -.7, .7);
 }
-// Power is not drag length: while held it swings 0 -> 1 -> 0 on a clock, and release launches at that exact value.
-const SWING = [1.7, 1.25, .95]; // seconds for a full low-max-low cycle, per difficulty
-const swingPower = t => { const f = (t / SWING[diff]) % 1; return .04 + .96 * (1 - Math.abs(1 - 2 * f)); };
+const POWER_PX = () => Math.max(220, Math.min(stage.clientHeight, 800) * .62); // drag length for full power
 function onTarget(L) { if (decision === 'bin') return Math.hypot(L.x - bin.position.x, L.z - bin.position.z) < BIN.R - .03 + DIFF[diff].assist; const cx = cab.position.x, f0 = cab.position.z + hd; return Math.abs(L.x - cx) < hw - .04 && L.z > f0 && L.z < f0 + CAB.pull; }
-let power = 0, aiming = false, holding = false, holdT = 0;
+let power = 0, aiming = false, holding = false;
 const launchSpeed = (ball, p) => ball ? 2.4 + p * 5.4 : 3.2 + p * 4.6;
 function launchVel(ball, yaw, p) { const e = (ball ? 50 : 16) * PI / 180, v = launchSpeed(ball, p); return new V3(Math.sin(yaw) * Math.cos(e) * v, Math.sin(e) * v, -Math.cos(yaw) * Math.cos(e) * v); }
 const _a = new V3();
@@ -781,27 +789,27 @@ function drawAim() {
   $('#mfill').style.height = (power * 100) + '%'; $('#mval').textContent = Math.round(power * 100);
 }
 let drag = null;
-function startHold() { holding = true; aiming = true; holdT = 0; power = swingPower(0); coachOff(); hint(''); }
 stage.addEventListener('pointerdown', e => {
   if (e.target !== canvas) return;
   drag = { x: e.clientX, y: e.clientY, t: performance.now() }; canvas.setPointerCapture(e.pointerId);
-  if (state === 'aim') { startHold(); drawAim(); }
+  if (state === 'aim') { coachOff(); }
 });
 stage.addEventListener('pointermove', e => {
-  if (!drag || state !== 'aim' || !holding) return; const r = stage.getBoundingClientRect();
+  if (!drag || state !== 'aim') return; const r = stage.getBoundingClientRect();
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.cx = e.clientX - r.left; drag.cy = e.clientY - r.top;
-  if (dy < -6 && Math.hypot(dx, dy) > 14) aimYaw = yawFromSwipe(dx, dy);
+  if (dy < -6) {
+    if (!aiming) hint(''); aiming = true; aimYaw = yawFromSwipe(dx, dy);
+    power = clamp(Math.hypot(dx, dy) / POWER_PX(), 0, 1);
+  } else { aiming = false; power = 0; }
   drawAim();
 });
 stage.addEventListener('pointerup', e => {
-  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y, quick = performance.now() - drag.t < 180; drag = null;
-  if (state !== 'aim' || !holding) { if (Math.hypot(dx, dy) < 8) poke(e); return; }
-  holding = false;
-  if (dy > 40) { aiming = false; drawAim(); hint('CANCELLED'); return; } // drag down to cancel
-  if (quick && Math.hypot(dx, dy) < 8) { aiming = false; drawAim(); poke(e); return; }
-  try { navigator.vibrate && navigator.vibrate(12); } catch { } throwIt();
+  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = null;
+  if (Math.hypot(dx, dy) < 8) { aiming = false; drawAim(); poke(e); return; }
+  if (state === 'aim' && aiming && power > .06) { try { navigator.vibrate && navigator.vibrate(12); } catch { } throwIt(); }
+  else { aiming = false; drawAim(); }
 });
-stage.addEventListener('pointercancel', () => { drag = null; holding = false; aiming = false; drawAim(); });
+stage.addEventListener('pointercancel', () => { drag = null; aiming = false; drawAim(); });
 function poke(e) {
   const r = stage.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, cam); const hit = ray.intersectObjects(clickables, true)[0];
@@ -1012,12 +1020,11 @@ addEventListener('keydown', e => {
   if (e.key.length === 1) { typed = (typed + e.key.toLowerCase()).slice(-12); if (typed.endsWith('hireme')) { confetti(); say('Nice try. Please apply through the portal like everyone else.'); } if (typed.endsWith('coffee')) say('Coffee break denied. You have 3 syncs.'); if (typed.endsWith('gary') && state !== 'title') toast(['Gary', 'Hiring Manager', 'You rang? Also, any update?']); if (typed.endsWith('raise')) say('Your request has been forwarded to a bin.'); }
   if (state === 'review') { if (e.key === 'ArrowRight' || e.key === 's') decide(true); if (e.key === 'ArrowLeft' || e.key === 'x') decide(false); }
   else if (state === 'aim') {
-    const k = { ArrowLeft: -.012, ArrowRight: .012 }[e.key];
-    if (k) { e.preventDefault(); coachOff(); aimYaw = clamp(aimYaw + k, -.7, .7); if (!holding) { aiming = true; power = 0; } drawAim(); }
-    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && !holding) { e.preventDefault(); startHold(); drawAim(); }
+    const k = { ArrowLeft: [-.012, 0], ArrowRight: [.012, 0], ArrowUp: [0, .025], ArrowDown: [0, -.025] }[e.key];
+    if (k) { e.preventDefault(); coachOff(); if (!aiming) { aiming = true; power = power || .45; } aimYaw = clamp(aimYaw + k[0], -.7, .7); power = clamp(power + k[1], 0, 1); drawAim(); }
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!aiming) { aiming = true; power = .45; drawAim(); } else throwIt(); }
   }
 });
-addEventListener('keyup', e => { if ((e.key === ' ' || e.key === 'Enter') && state === 'aim' && holding) { e.preventDefault(); throwIt(); } });
 // slow review nag
 setInterval(() => { if (state === 'review' && performance.now() - reviewStart > 25000) { reviewStart = performance.now(); toast(['Gary', 'Hiring Manager', 'Still reading that one? It is one page. Mostly.']); } }, 3000);
 
@@ -1061,6 +1068,7 @@ const show = {
     return Object.keys(showObjs);
   },
   frame(key, t, mode, a) {
+    if (SHOW.ring) showScene.remove(SHOW.ring);
     const s = showObjs[key]; const o = s.o;
     for (const k in showObjs) if (showObjs[k].o !== o && showObjs[k].o.parent === showScene) showScene.remove(showObjs[k].o);
     if (o.parent !== showScene) showScene.add(o);
@@ -1098,6 +1106,49 @@ const show = {
     renderer.setRenderTarget(rt); renderer.autoClear = true; renderer.render(bgScene, postCam); renderer.autoClear = false; renderer.clearDepth(); renderer.render(showScene, showCam); renderer.autoClear = true;
     renderer.setRenderTarget(null); renderer.render(post, postCam);
     return { name: s.name, note: s.note, tris: tris(o) };
+  },
+  // every prop on one turntable ring: used for the single 15 s roundup video
+  all(t, mode) {
+    const keys = ['copier', 'cooler', 'cab', 'chair', 'fan', 'crt', 'pc', 'bin', 'plant', 'clock', 'mug', 'plane', 'ball'], R = 2.05;
+    for (const k in showObjs) if (showObjs[k].wrap) showScene.remove(showObjs[k].wrap);
+    if (!SHOW.ring) {
+      const ring = SHOW.ring = new THREE.Group();
+      keys.forEach((k, i) => {
+        const o = showObjs[k].o, holder = new THREE.Group(); holder.add(o);
+        o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); if (k === 'clock') o.rotation.set(PI / 2, 0, 0); o.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(o), c = box.getCenter(new V3()), sz = box.getSize(new V3()), m = Math.max(sz.x, sz.y, sz.z);
+        o.position.set(-c.x, -box.min.y, -c.z); holder.scale.setScalar((.5 + .5 * Math.min(m, 1.1)) / m); // lift the small props so they read
+        const ang = i / keys.length * PI * 2; holder.position.set(Math.sin(ang) * R, 0, Math.cos(ang) * R); holder.rotation.y = ang;
+        ring.add(holder);
+      });
+    }
+    const ring = SHOW.ring; if (ring.parent !== showScene) showScene.add(ring);
+    ring.rotation.y = -t * PI * 2;
+    blades.rotation.z -= .35; screensaver(1 / 30); drawPC(3);
+    const fov0 = showCam.fov; showCam.fov = 34; showCam.updateProjectionMatrix();
+    const d = 9.6, el = .38; showCam.position.set(0, .3 + d * Math.sin(el), d * Math.cos(el)); showCam.lookAt(0, .15, 0); G.uCam.value = showCam.position;
+    if (mode === 'viewport') {
+      blob.visible = false; showScene.add(vpGrid, vpDot, ...vpLights);
+      vpGrid.scale.setScalar(1); vpDot.scale.setScalar(.05); if (!SHOW.grid2) { SHOW.grid2 = new THREE.Group(); const g = new THREE.GridHelper(14, 56, 0x4a4a4a, 0x4a4a4a); SHOW.grid2.add(g); const g2 = new THREE.GridHelper(14, 7, 0x5c5c5c, 0x5c5c5c); g2.position.y = .002; SHOW.grid2.add(g2); for (const [c, x, z] of [[0xb0393e, 7, 0], [0x6a9a23, 0, 7]]) SHOW.grid2.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(-x, .004, -z), new V3(x, .004, z)]), new THREE.LineBasicMaterial({ color: c }))); } showScene.remove(vpGrid); showScene.add(SHOW.grid2); vpDot.position.set(0, .001, 0);
+      renderer.setRenderTarget(null); renderer.autoClear = true; renderer.render(vpBg, postCam); renderer.autoClear = false; renderer.clearDepth();
+      vpDot.visible = false; ring.visible = false; renderer.render(showScene, showCam); ring.visible = true; SHOW.grid2.visible = false;
+      showScene.overrideMaterial = vpSolid; renderer.render(showScene, showCam);
+      showScene.overrideMaterial = vpWire; renderer.render(showScene, showCam);
+      showScene.overrideMaterial = null; showScene.remove(SHOW.grid2, ...vpLights); vpGrid.visible = true; SHOW.grid2.visible = true;
+      vpDot.visible = true; ring.visible = false; renderer.render(showScene, showCam); ring.visible = true; showScene.remove(vpDot);
+      renderer.autoClear = true; blob.visible = true;
+    } else {
+      // PS1 pass at a slightly higher internal resolution so the far props stay legible
+      const big = SHOW.rtBig || (SHOW.rtBig = new THREE.WebGLRenderTarget(420, 420, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+      const t0 = postMat.uniforms.tD.value, u0 = postMat.uniforms.uLow.value.clone(), r0 = G.uRes.value.clone();
+      postMat.uniforms.tD.value = big.texture; postMat.uniforms.uLow.value.set(420, 420); G.uRes.value.set(300, 300);
+      blob.scale.set(R * 2.9, R * 2.9, 1); blob.position.y = .002;
+      renderer.setRenderTarget(big); renderer.autoClear = true; renderer.render(bgScene, postCam); renderer.autoClear = false; renderer.clearDepth(); renderer.render(showScene, showCam); renderer.autoClear = true;
+      renderer.setRenderTarget(null); renderer.render(post, postCam);
+      postMat.uniforms.tD.value = t0; postMat.uniforms.uLow.value.copy(u0); G.uRes.value.copy(r0);
+    }
+    showCam.fov = fov0; showCam.updateProjectionMatrix();
+    return { name: 'Prop roundup', count: keys.length };
   }
 };
 
@@ -1114,7 +1165,10 @@ function frame() {
     cam.position.set(Math.sin(now * .15) * .25, 1.32 + Math.sin(now * .2) * .03, 1.0);
   } else { camBase.y = cam.aspect < .8 ? 1.42 : 1.28; cam.position.lerp(camBase, .08); }
   const D = DIFF[diff].D; cam.lookAt(0.1, cam.aspect < .8 ? .2 : .5, -D * .9);
-  if (state === 'fold' && paper) {
+  if (state === 'fold' && paper && phaseT < 0) {
+    phaseT = Math.min(0, phaseT + dt / .42); const k = ease(phaseT + 1);
+    paper.g.position.lerpVectors(drop.p0, drop.p1, k); paper.g.position.y += Math.sin(k * PI) * .04; paper.g.quaternion.slerpQuaternions(drop.q0, drop.q1, k);
+  } else if (state === 'fold' && paper) {
     phaseT += dt / (decision === 'file' ? 1.25 : .85);
     if (decision === 'file') { paper.fold(Math.min(phaseT, 1)); paper.g.position.y = .77 + Math.sin(clamp(phaseT, 0, 1) * PI) * .06 + clamp(phaseT, 0, 1) * .06; }
     else { paper.crumple(Math.min(phaseT, 1)); paper.g.position.y = .77 + ease(clamp(phaseT, 0, 1)) * .063 + Math.sin(clamp(phaseT, 0, 1) * PI) * .05; paper.g.rotation.y = phaseT * 2; }
@@ -1125,7 +1179,6 @@ function frame() {
   if ($('#windtag').style.display !== 'none') { const p = toScreen(fan.position.clone().add(new V3(0, .75, 0))); const t = $('#windtag'); t.style.left = clamp(p.x, 40, stage.clientWidth - 40) + 'px'; t.style.top = p.y + 'px'; }
   if (!$('#tmark').hidden) { const tp = tgt[decision]; const p = toScreen(new V3(tp.x, tp.y + (decision === 'file' ? .28 : .3) + Math.sin(now * 4) * .025, tp.z)); const t = $('#tmark'); t.style.left = p.x + 'px'; t.style.top = p.y + 'px'; }
   if (!$('#coach').hidden && paper) { const p = toScreen(paper.g.position); const c = $('#coach'); c.style.left = p.x + 'px'; c.style.top = p.y + 'px'; }
-  if (state === 'aim' && holding) { holdT += dt; power = swingPower(holdT); }
   if (state === 'aim' && aiming) drawAim();
   if (DIFF[diff].binMove && state !== 'title' && state !== 'paused') { binT += dt; bin.position.x = -.4 + Math.sin(binT * .55) * DIFF[diff].binMove; tgt.bin.x = bin.position.x; }
   if (state === 'review' && reviewLeft > 0) { reviewLeft -= dt; tickClock(); if (reviewLeft <= 0) { reviewLeft = 0; say(pick(TIMEOUT)); decide(false); } }
@@ -1137,5 +1190,5 @@ function frame() {
 resize(); setDiff(diff); layout(); setWind(2.4); hud(); renderBrief(); drawScreen();
 requestAnimationFrame(frame);
 window.__rt = { show, toast, deskPC, pcCorners, skip() { idx++; if (idx < stack.length) { cur = stack[idx]; showCard(); } }, bestPower() { const ball = decision === 'bin'; const s = paper.g.position, tp = tgt[decision]; const want = Math.hypot(tp.x - s.x, tp.z - s.z); let best = 0, be = 1e9; for (let p = .05; p <= 1; p += .005) { const pts = predict(ball, Math.atan2(tp.x - s.x, -(tp.z - s.z)), p); const L = pts[pts.length - 1]; const d = Math.abs(Math.hypot(L.x - s.x, L.z - s.z) - want); if (d < be) { be = d; best = p; } } return best; },
-  dirToTarget() { const a = toScreen(paper.g.position), b = toScreen(tgt[decision]); const l = Math.hypot(b.x - a.x, b.y - a.y); return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; }, get state() { return state; }, fly, tgt, decide, throwIt, setYaw: y => aimYaw = y, get wind() { return wind; }, setWind, cam, paperPos: () => paper && paper.g.position, setPower: p => { power = p; aiming = true; }, get power() { return power; }, get holding() { return holding; }, swingPower, get diff() { return diff; }, setDiff, bin, predictLand: (yaw, p) => { const pts = predict(decision === 'bin', yaw, p); return pts[pts.length - 1]; } };
+  dirToTarget() { const a = toScreen(paper.g.position), b = toScreen(tgt[decision]); const l = Math.hypot(b.x - a.x, b.y - a.y); return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; }, get state() { return state; }, fly, tgt, decide, throwIt, setYaw: y => aimYaw = y, get wind() { return wind; }, setWind, cam, paperPos: () => paper && paper.g.position, setPower: p => { power = p; aiming = true; }, get power() { return power; }, bestLen() { return this.bestPower() * POWER_PX(); }, get diff() { return diff; }, setDiff, bin, predictLand: (yaw, p) => { const pts = predict(decision === 'bin', yaw, p); return pts[pts.length - 1]; } };
 }

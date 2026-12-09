@@ -19,7 +19,7 @@ ES modules need a real web server; opening the file straight from disk will not 
 
 - **Title:** pick START (sample resumes) or LOAD RESUMES (PDF, DOCX, TXT or images; they never leave the browser), and a difficulty.
 - **Hiring brief:** Random (a role and a shuffled checklist) or Custom (one item per line; start a line with `NO` for a red flag). Each resume is scanned against it.
-- **Throw:** hold on the scene, drag to aim, and release. Power swings from low to max while you hold, and the throw launches at the exact power shown when you let go. Keyboard: arrows aim, hold Space and release.
+- **Throw:** drag up from the paper. The drag direction aims, and the drag length sets the power. Keyboard: the arrows aim and set power, then Space throws.
 - **Difficulty:**
   - **Intern:** light breeze, full aim arc, wide targets and quiet chat.
   - **Senior:** gusty wind, half the arc and x2 points.
@@ -34,6 +34,9 @@ ES modules need a real web server; opening the file straight from disk will not 
 - Uploads are parsed in the browser with pdf.js 4.4 and mammoth 1.8.
 - Libraries are vendored in `lib/`, so the game runs offline.
 
-## Devlog clips
+## Devlog videos
 
-`tools/devlog-export.js` renders each 3D asset as a 15-second square clip. Each clip has one spin in a Blender-style solid viewport (grey shading, wireframe, grid), then 1.5 spins of the textured in-game model. It drives the game's `#devlog` hooks (`window.__rt.show`) with Playwright and needs ffmpeg and Pillow.
+- `tools/devlog-roundup.js` renders one 15-second video of every prop on a turntable. It opens with half a spin in a Blender-style solid viewport (grey shading, wireframe, grid and axes), then does one full spin in the textured PS1 render.
+- `tools/devlog-export.js` renders a separate clip for each asset.
+
+Both scripts drive the game's `#devlog` hooks (`window.__rt.show`) with Playwright, and both need ffmpeg and Pillow.
