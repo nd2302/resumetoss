@@ -479,6 +479,7 @@ body.splash #brief{display:none}
 #minBtn svg{width:20px;height:20px}
 
 #pcscreen{z-index:6}
+@media(max-width:900px){#stage:has(#review:not([hidden])) #pcscreen{z-index:3}} /* phones: pings never cover the resume; they sit on the PC behind it */
 body.devlog #app{grid-template-columns:1fr}body.devlog #brief,body.devlog .veil,body.devlog #hud,body.devlog #mini,body.devlog #pcscreen,body.devlog #briefBtn,body.devlog #windtag,body.devlog #menuBtn,body.devlog #toasts{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
