@@ -284,8 +284,8 @@ box(.4, .34, .38, mBeige, 0, .23, 0, deskPC); box(.28, .24, .16, mBeige, 0, .22,
 box(.34, .27, .01, mDark, 0, .24, .19, deskPC);
 const pcScreen = plane(.3, .225, M({ map: T.pc, em: 0x161616 }), 0, .24, .197, 0, deskPC);
 const pcNote = plane(.06, .06, M({ map: ctex(16, 16, g => { g.fillStyle = '#f5e26b'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#333'; g.font = '4px monospace'; g.fillText('pw:', 1, 6); g.fillText('pass', 1, 11); g.fillText('123', 1, 15); }) }), .16, .1, .192, 0, deskPC); pcNote.rotation.z = .2;
-box(.38, .025, .13, M({ map: T.kb }), .06, .012, .36, deskPC);
-box(.05, .02, .08, mBeige, .3, .01, .36, deskPC);
+const pcKb = box(.38, .025, .13, M({ map: T.kb }), .06, .012, .36, deskPC);
+const pcMouse = box(.05, .02, .08, mBeige, .3, .01, .36, deskPC);
 tag(deskPC, 'pc');
 drawPC(0);
 box(1.32, .03, .04, mTrim, 0, .735, .1);
@@ -347,7 +347,8 @@ let diff = store.get('diff', 0), wind = 0;
 const tgt = { bin: new V3(), file: new V3() };
 function placeDeskPC() { // keep the PC screen in view so chat pings land on it (phones get it nearer the middle)
   const narrow = cam.aspect < .8, x = narrow ? .28 : -.5, z = narrow ? -.1 : -.32; // corner of the desk, allowed to crop at the edge; keeps the moving bin clear
-  deskPC.position.set(x, .76, z); deskPC.rotation.y = narrow ? -.6 : .5; deskRet.position.x = narrow ? .875 : -.875; deskPC.scale.setScalar(narrow ? .62 : .85);
+  deskPC.position.set(x, .76, z); deskPC.rotation.y = narrow ? -.6 : .5; deskRet.position.x = narrow ? .875 : -.875;
+  pcKb.position.set(narrow ? .06 : -.14, .012, narrow ? .36 : .3); pcMouse.position.set(narrow ? .3 : .1, .01, narrow ? .36 : .3); // keyboard fully on the desk deskPC.scale.setScalar(narrow ? .62 : .85);
 }
 function layout() {
   placeDeskPC(); const D = DIFF[diff].D;
