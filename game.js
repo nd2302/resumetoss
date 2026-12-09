@@ -268,7 +268,7 @@ for (const z of [-5.5, -8.4]) { box(.06, 1.3, 2.2, mFab, 2.4, .65, z); box(2.2, 
 T.deskD = ctex(64, 32, (g, w, h) => { g.fillStyle = '#5e4a36'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.fillStyle = rnd() < .5 ? '#523f2d' : '#6a5540'; g.fillRect(0, Math.floor(rnd() * h), w, 1); } }, 1);
 const mDeskD = M({ map: T.deskD, rep: [5, 1] });
 const myDesk = box(2.8, .05, .5, mDeskD, 0, .735, .33); // one dark L-shaped desk: front run for the paper...
-const deskRet = box(1.05, .05, .62, M({ map: T.deskD, rep: [2, 1] }), -.875, .735, -.22); // ...and the return the PC sits on (side set per layout)
+const deskRet = box(1.17, .05, .62, M({ map: T.deskD, rep: [2, 1] }), -.875, .735, -.22); // ...and the return the PC sits on (side set per layout)
 T.pc = ctex(64, 48, () => { });
 const PCG = T.pc.userData.g;
 function drawPC(n) {
@@ -347,7 +347,7 @@ let diff = store.get('diff', 0), wind = 0;
 const tgt = { bin: new V3(), file: new V3() };
 function placeDeskPC() { // keep the PC screen in view so chat pings land on it (phones get it nearer the middle)
   const narrow = cam.aspect < .8, x = narrow ? .28 : -.5, z = narrow ? -.1 : -.32; // corner of the desk, allowed to crop at the edge; keeps the moving bin clear
-  deskPC.position.set(x, .76, z); deskPC.rotation.y = narrow ? -.6 : .5; deskRet.position.x = narrow ? .875 : -.875;
+  deskPC.position.set(x, .76, z); deskPC.rotation.y = narrow ? -.6 : .5; deskRet.position.x = narrow ? .815 : -.815; // inner edge reaches past the mouse
   pcKb.position.set(narrow ? .06 : -.14, .012, narrow ? .36 : .3); pcMouse.position.set(narrow ? .3 : .1, .01, narrow ? .36 : .3); // keyboard fully on the desk deskPC.scale.setScalar(narrow ? .62 : .85);
 }
 function layout() {
