@@ -1,0 +1,5 @@
+node_modules/
+*.mp4
+frames/
+.DS_Store
+devlog-out/
