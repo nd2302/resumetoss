@@ -265,7 +265,10 @@ const cooler = new THREE.Group(); scene.add(cooler); cooler.position.set(3.5, 0,
 box(.32, .9, .32, M({ col: 0xe8e4da }), 0, .45, 0, cooler); cyl(.13, .13, .4, 7, M({ col: 0x6fa8d8, em: 0x0b1a2a }), 0, 1.1, 0, cooler); tag(cooler, 'cooler');
 for (const z of [-5.5, -8.4]) { box(.06, 1.3, 2.2, mFab, 2.4, .65, z); box(2.2, 1.3, .06, mFab, 3.3, .65, z - 1.1); }
 // player desk edge (foreground)
-const myDesk = box(1.3, .05, .5, M({ map: T.desk, rep: [2, 1] }), 0, .735, .33);
+T.deskD = ctex(64, 32, (g, w, h) => { g.fillStyle = '#5e4a36'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.fillStyle = rnd() < .5 ? '#523f2d' : '#6a5540'; g.fillRect(0, Math.floor(rnd() * h), w, 1); } }, 1);
+const mDeskD = M({ map: T.deskD, rep: [5, 1] });
+const myDesk = box(2.8, .05, .5, mDeskD, 0, .735, .33); // one dark L-shaped desk: front run for the paper...
+const deskRet = box(1.05, .05, .62, M({ map: T.deskD, rep: [2, 1] }), -.875, .735, -.22); // ...and the return the PC sits on (side set per layout)
 T.pc = ctex(64, 48, () => { });
 const PCG = T.pc.userData.g;
 function drawPC(n) {
@@ -277,7 +280,6 @@ function drawPC(n) {
   T.pc.needsUpdate = true;
 }
 const deskPC = new THREE.Group(); scene.add(deskPC); deskPC.position.set(-.42, .76, -.12); deskPC.rotation.y = .45; deskPC.scale.setScalar(.85);
-const deskRet = box(.75, .05, .6, M({ map: T.desk, rep: [1, 1] }), -.42, .735, -.12);
 box(.4, .34, .38, mBeige, 0, .23, 0, deskPC); box(.28, .24, .16, mBeige, 0, .22, -.26, deskPC); box(.22, .05, .22, mBeige, 0, .025, 0, deskPC);
 box(.34, .27, .01, mDark, 0, .24, .19, deskPC);
 const pcScreen = plane(.3, .225, M({ map: T.pc, em: 0x161616 }), 0, .24, .197, 0, deskPC);
@@ -344,8 +346,8 @@ function windFx(dt) {
 let diff = store.get('diff', 0), wind = 0;
 const tgt = { bin: new V3(), file: new V3() };
 function placeDeskPC() { // keep the PC screen in view so chat pings land on it (phones get it nearer the middle)
-  const narrow = cam.aspect < .8, x = narrow ? .17 : -.36, z = narrow ? .08 : -.3; // phones: bottom-right, clear of the bin and drawer
-  deskPC.position.set(x, .76, z); deskPC.rotation.y = narrow ? -.55 : .4; deskPC.scale.setScalar(narrow ? .62 : .85); deskRet.position.set(x, .735, z);
+  const narrow = cam.aspect < .8, x = narrow ? .28 : -.5, z = narrow ? -.1 : -.32; // corner of the desk, allowed to crop at the edge; keeps the moving bin clear
+  deskPC.position.set(x, .76, z); deskPC.rotation.y = narrow ? -.6 : .5; deskRet.position.x = narrow ? .875 : -.875; deskPC.scale.setScalar(narrow ? .62 : .85);
 }
 function layout() {
   placeDeskPC(); const D = DIFF[diff].D;
@@ -935,7 +937,7 @@ function pcCorners() {
   const pts = [[-.15, .1125], [.15, .1125], [-.15, -.1125], [.15, -.1125]].map(([x, y]) => toScreen(pcScreen.localToWorld(new V3(x, y, .001))));
   // the screen may be partly cut by the stage edge on narrow layouts; it only needs to be mostly visible and big enough to read
   const vis = pts.filter(p => p.x > -4 && p.x < W + 4 && p.y > -4 && p.y < H + 4).length, cx = (pts[0].x + pts[3].x) / 2;
-  const ok = vis >= 2 && cx > 40 && cx < W - 40 && Math.abs(pts[1].x - pts[0].x) > 80;
+  const ok = vis >= 2 && cx > 10 && cx < W - 10 && Math.abs(pts[1].x - pts[0].x) > 80;
   return ok ? pts : null;
 }
 function placePC() {
@@ -1170,7 +1172,7 @@ function frame() {
   if (state === 'title' || state === 'report') {
     cam.position.set(Math.sin(now * .15) * .25, 1.32 + Math.sin(now * .2) * .03, 1.0);
   } else { camBase.y = cam.aspect < .8 ? 1.42 : 1.28; cam.position.lerp(camBase, .08); }
-  const D = DIFF[diff].D; cam.lookAt(0.1, cam.aspect < .8 ? .2 : .5, -D * .9);
+  const D = DIFF[diff].D; if (cam.aspect < .8) cam.lookAt(0.1, .2, -D * .9); else cam.lookAt(0.1, .34, -Math.min(D, 3.6) * .62); // keep the paper on screen even when the room is long
   if (state === 'fold' && paper && phaseT < 0) {
     phaseT = Math.min(0, phaseT + dt / .42); const k = ease(phaseT + 1);
     paper.g.position.lerpVectors(drop.p0, drop.p1, k); paper.g.position.y += Math.sin(k * PI) * .04; paper.g.quaternion.slerpQuaternions(drop.q0, drop.q1, k);
